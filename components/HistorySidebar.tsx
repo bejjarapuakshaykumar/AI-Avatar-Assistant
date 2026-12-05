@@ -1,85 +1,115 @@
-import React, { useRef, useEffect } from 'react';
-import { LogEntry, ActionType } from '../types';
-import { motion, AnimatePresence } from 'framer-motion';
+import React from 'react';
+import { ChatSession } from '../types';
 
 interface HistorySidebarProps {
-  history: LogEntry[];
+  sessions: ChatSession[];
+  activeSessionId: string;
+  isOpen: boolean;
+  onCloseMobile: () => void;
+  onSelectSession: (id: string) => void;
+  onNewChat: () => void;
+  onDeleteSession: (id: string) => void;
 }
 
-const HistorySidebar: React.FC<HistorySidebarProps> = ({ history }) => {
-  const bottomRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (bottomRef.current) {
-      bottomRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [history]);
-
+const HistorySidebar: React.FC<HistorySidebarProps> = ({
+  sessions,
+  activeSessionId,
+  isOpen,
+  onCloseMobile,
+  onSelectSession,
+  onNewChat,
+  onDeleteSession,
+}) => {
   return (
-    <div className="flex flex-col flex-shrink-0 bg-white/5 backdrop-blur-md border-t md:border-t-0 md:border-r border-white/10 w-full h-48 md:w-80 md:h-auto z-20 order-2 md:order-1">
-      <div className="p-4 md:p-6 border-b border-white/10 sticky top-0 bg-[#0f172a]/90 backdrop-blur-md z-10 flex justify-between items-center">
-        <div>
-          <h2 className="text-base md:text-xl font-space font-bold text-white/90">System Log</h2>
-          <p className="text-[10px] md:text-xs text-white/40">Real-time operations</p>
-        </div>
-        <div className="md:hidden text-[10px] text-white/30 uppercase tracking-widest">History</div>
-      </div>
+    <>
+      {/* Mobile backdrop */}
+      {isOpen && (
+        <div
+          onClick={onCloseMobile}
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden"
+        />
+      )}
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth">
-        <AnimatePresence mode='popLayout'>
-          {history.length === 0 && (
-            <motion.div 
-                initial={{ opacity: 0 }} 
-                animate={{ opacity: 1 }} 
-                className="text-white/20 text-center py-4 md:py-10 text-xs md:text-sm italic font-light"
-            >
-                Awaiting input...
-            </motion.div>
-          )}
-          {history.map((item) => (
-            <motion.div
-              key={item.id}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              className={`p-3 rounded-xl border ${
-                item.type === 'user' 
-                  ? 'bg-white/5 border-white/10 self-end ml-4' 
-                  : 'bg-indigo-500/10 border-indigo-500/20 mr-4'
-              }`}
-            >
-              <div className="flex justify-between items-start mb-1">
-                <span className={`text-[10px] font-bold uppercase tracking-wider ${item.type === 'user' ? 'text-cyan-300' : 'text-indigo-300'}`}>
-                    {item.type === 'user' ? 'USER' : 'AURA'}
-                </span>
-                <span className="text-[10px] text-white/30 font-mono">
-                    {item.timestamp.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'})}
-                </span>
-              </div>
-              
-              <p className="text-xs md:text-sm text-white/80 leading-relaxed font-light font-inter">{item.text}</p>
-              
-              {item.action && item.action.type !== ActionType.NONE && (
-                <div className="mt-2 pt-2 border-t border-white/5">
-                  <div className="flex items-center space-x-2 text-[10px] text-emerald-300 font-mono">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>{item.action.type}</span>
+      <aside
+        className={`fixed md:static inset-y-0 left-0 z-40 w-72 flex-shrink-0 flex flex-col bg-slate-950/90 md:bg-white/[0.03] backdrop-blur-xl border-r border-white/10 transition-transform duration-300 ${
+          isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0 md:hidden'
+        }`}
+      >
+        <div className="p-4 border-b border-white/10 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              onNewChat();
+              onCloseMobile();
+            }}
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/30 text-sm font-medium text-white transition-colors"
+          >
+            <span className="text-lg leading-none">+</span>
+            <span>New Chat</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            className="md:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10"
+            aria-label="Close sidebar"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="px-4 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+          Conversations
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
+          {sessions.map((session) => {
+            const isActive = session.id === activeSessionId;
+            return (
+              <div
+                key={session.id}
+                className={`group flex items-center gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-colors ${
+                  isActive
+                    ? 'bg-white/10 text-white border border-white/15'
+                    : 'text-slate-300/80 hover:bg-white/5 hover:text-white border border-transparent'
+                }`}
+                onClick={() => {
+                  onSelectSession(session.id);
+                  onCloseMobile();
+                }}
+              >
+                <span className="text-xs opacity-60">💬</span>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-medium truncate">{session.title}</div>
+                  <div className="text-[10px] text-slate-500">
+                    {session.messages.length} msgs
                   </div>
-                  <a 
-                    href={item.action.value} // Manual fallback link
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block text-[10px] text-white/50 truncate mt-1 hover:text-emerald-400 transition-colors underline decoration-white/20"
-                  >
-                    {item.action.value}
-                  </a>
                 </div>
-              )}
-            </motion.div>
-          ))}
-        </AnimatePresence>
-        <div ref={bottomRef} className="h-1" />
-      </div>
-    </div>
+                {sessions.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteSession(session.id);
+                    }}
+                    title="Delete chat"
+                    className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-rose-300 hover:bg-rose-500/15 transition-all text-xs"
+                    aria-label="Delete conversation"
+                  >
+                    🗑
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="p-3.5 border-t border-white/10 text-[11px] text-slate-400 flex items-center justify-between">
+          <span>AURA v2.0</span>
+          <span className="text-indigo-300/80">Gemini AI + 3D</span>
+        </div>
+      </aside>
+    </>
   );
 };
 
